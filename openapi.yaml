@@ -1,0 +1,74 @@
+openapi: 3.0.3
+info:
+  title: Photo Caption Contest API
+  version: 1.0.0
+  description: Users register, log in and caption images. Node, Express, PostgreSQL, Sequelize, sessions, node-cache.
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: connect.sid }
+  schemas:
+    User: { type: object, properties: { id: { type: integer }, username: { type: string } } }
+    Credentials:
+      type: object
+      required: [username, password]
+      properties: { username: { type: string, example: ivan }, password: { type: string, example: correct-horse } }
+    Image: { type: object, properties: { id: { type: integer }, title: { type: string }, url: { type: string, example: /images/cat.png } } }
+    Caption:
+      type: object
+      properties:
+        id: { type: integer }
+        text: { type: string }
+        imageId: { type: integer }
+        userId: { type: integer }
+        author: { $ref: '#/components/schemas/User' }
+    Error: { type: object, properties: { error: { type: string } } }
+paths:
+  /auth/register:
+    post:
+      summary: Create an account (and log in)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Credentials' } } } }
+      responses:
+        '201': { description: Registered, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { description: Invalid input, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Username taken }
+  /auth/login:
+    post:
+      summary: Log in
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Credentials' } } } }
+      responses:
+        '200': { description: Logged in (sets the session cookie) }
+        '401': { description: Wrong username or password }
+  /auth/logout:
+    post:
+      summary: Log out
+      responses: { '204': { description: Logged out } }
+  /auth/me:
+    get:
+      summary: The logged-in user
+      security: [ { session: [] } ]
+      responses: { '200': { description: Current user }, '401': { description: Not logged in } }
+  /images:
+    get:
+      summary: All images (cached; X-Cache header shows HIT or MISS)
+      responses:
+        '200': { description: Images, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Image' } } } } }
+  /images/{id}:
+    get:
+      summary: One image with its captions and their authors (cached)
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses:
+        '200': { description: Image with captions }
+        '404': { description: Not found }
+  /images/{id}/captions:
+    post:
+      summary: Add a caption (login required)
+      security: [ { session: [] } ]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { text: { type: string, example: When the coffee kicks in } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Caption' } } } }
+        '400': { description: Empty or too long }
+        '401': { description: Not logged in }
+        '404': { description: Image not found }

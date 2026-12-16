@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: photo-caption-contest
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build   # migracije + slike (samo prvi put)
+    startCommand: npm start
+    healthCheckPath: /images
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false   # Internal Database URL postojeće Render baze
+      - key: DB_SSL
+        value: "false" # interna veza unutar Rendera ne treba SSL
