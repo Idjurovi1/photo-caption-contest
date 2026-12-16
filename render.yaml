@@ -12,6 +12,8 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       - key: DATABASE_URL
-        sync: false   # Internal Database URL postojeće Render baze
+        fromDatabase:          # postojeća besplatna baza (na free planu smije biti samo jedna)
+          name: codey-shop-db
+          property: connectionString
       - key: DB_SSL
         value: "false" # interna veza unutar Rendera ne treba SSL
